@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Bookmark Manager</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; }
+        input { padding: 8px; margin: 5px; width: 250px; }
+        button { padding: 8px 14px; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background: #f0f0f0; }
+    </style>
+</head>
+<body>
+<h1>📌 Bookmark Manager</h1>
+
+<div>
+    <input id="title" placeholder="Title" />
+    <input id="url" placeholder="https://example.com" />
+    <button onclick="addBookmark()">Add</button>
+</div>
+
+<table>
+    <thead>
+    <tr><th>ID</th><th>Title</th><th>URL</th><th>Actions</th></tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+</table>
+
+<script>
+    const API = '/api/bookmarks';
+
+    async function loadBookmarks() {
+      const res = await fetch(API);
+      const data = await res.json();
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+      data.forEach(b => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${b.id}</td>
+            <td><input id="t-${b.id}" value="${b.title}" /></td>
+            <td><input id="u-${b.id}" value="${b.url}" /></td>
+            <td>
+              <button onclick="updateBookmark(${b.id})">Update</button>
+              <button onclick="deleteBookmark(${b.id})">Delete</button>
+            </td>
+          </tr>`;
+      });
+    }
+
+    async function addBookmark() {
+      const title = document.getElementById('title').value;
+      const url = document.getElementById('url').value;
+      await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, url })
+      });
+      document.getElementById('title').value = '';
+      document.getElementById('url').value = '';
+      loadBookmarks();
+    }
+
+    async function updateBookmark(id) {
+      const title = document.getElementById(`t-${id}`).value;
+      const url = document.getElementById(`u-${id}`).value;
+      await fetch(`${API}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, url })
+      });
+      loadBookmarks();
+    }
+
+    async function deleteBookmark(id) {
+      await fetch(`${API}/${id}`, { method: 'DELETE' });
+      loadBookmarks();
+    }
+
+    loadBookmarks();
+</script>
+</body>
+</html>
